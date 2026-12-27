@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PinAura — Inspiration quotidienne par IA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #fafafa; color: #111; }
+    header { position: sticky; top: 0; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); padding: 16px 24px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #eee; z-index: 10; }
+    .logo { font-size: 24px; font-weight: 800; color: #e60023; letter-spacing: -0.5px; }
+    input { flex: 1; max-width: 600px; padding: 12px 20px; border-radius: 24px; border: none; background: #efefef; font-size: 15px; outline: none; }
+    input:focus { background: #e5e5e5; }
+    .masonry { column-count: 5; column-gap: 16px; padding: 24px; max-width: 1600px; margin: auto; }
+    @media (max-width: 1200px) { .masonry { column-count: 4; } }
+    @media (max-width: 900px) { .masonry { column-count: 3; } }
+    @media (max-width: 600px) { .masonry { column-count: 2; padding: 12px; column-gap: 12px; } }
+    .pin { break-inside: avoid; margin-bottom: 16px; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.2s; }
+    .pin:hover { transform: translateY(-3px); }
+    .pin img { width: 100%; display: block; }
+    .pin-info { padding: 10px 12px; }
+    .pin-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .pin-tag { font-size: 12px; color: #666; background: #f2f2f2; padding: 2px 8px; border-radius: 10px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">PinAura</div>
+    <input type="text" id="search" placeholder="Rechercher une inspiration (ex: design, nature, mode)...">
+  </header>
+  <main class="masonry" id="grid"></main>
+
+  <script>
+    let allPins = [];
+    async function loadPins() {
+      try {
+        const res = await fetch('pins.json?t=' + Date.now());
+        allPins = await res.json();
+        render(allPins);
+      } catch (e) {
+        document.getElementById('grid').innerHTML = '<p style="padding:20px">Le robot prépare les premières images...</p>';
+      }
+    }
+    function render(pins) {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = pins.map(p => `
+        <div class="pin">
+          <img src="${p.url}" alt="${p.title}" loading="lazy">
+          <div class="pin-info">
+            <div class="pin-title">${p.title}</div>
+            <span class="pin-tag">#${p.tag}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+    document.getElementById('search').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      render(allPins.filter(p => p.title.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q)));
+    });
+    loadPins();
+  </script>
+</body>
+</html>
