@@ -1,4 +1,4 @@
-const PIXABAY_KEY = "VOTRE_CLE_PIXABAY";
+const PIXABAY_KEY = "59438551-69e62e067e14b6dd5307c132d";
 const SUPA_URL = "https://" + "dwqbruxnlllxfvgqopjt.supabase.co";
 const SUPA_KEY = "VOTRE_PUBLISHABLE_KEY_SUPABASE";
 const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
