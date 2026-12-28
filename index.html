@@ -74,7 +74,6 @@
   <div id="boards-bar" class="tags" style="display:none; padding-bottom:8px;"></div>
   <main class="masonry" id="grid"></main>
 
-  <!-- Modal Zoom & Favoris -->
   <div class="modal" id="modal" onclick="this.classList.remove('open')">
     <div class="modal-box" onclick="event.stopPropagation()">
       <img id="modal-img" src="">
@@ -89,7 +88,6 @@
     </div>
   </div>
 
-  <!-- Modal Connexion -->
   <div class="modal" id="auth-modal" onclick="this.classList.remove('open')">
     <div class="card" onclick="event.stopPropagation()">
       <h3>Bienvenue sur PinAura</h3>
@@ -101,7 +99,6 @@
     </div>
   </div>
 
-  <!-- Modal Espace Créateur (Dessins) -->
   <div class="modal" id="creator-modal" onclick="this.classList.remove('open')">
     <div class="card" onclick="event.stopPropagation()">
       <h3>🎨 Publier votre dessin</h3>
@@ -120,9 +117,9 @@
 
   <script>
     const PIXABAY_KEY = "59438551-69e62e067e14b6dd5307c132d";
-    const SUPA_URL = "https://dwqbruxnlllxfvgqopjt.supabase.co";
+    const SUPA_URL = "https://supabase.co";
     const SUPA_KEY = "sb_publishable_uw446u5tD3d9HbbaFDEB-w_iiU5NMdc";
-    const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+    const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 
     let currentUser = null;
     let userBoards = [];
@@ -141,3 +138,4 @@
     });
 
     function openAuth() {
+      if (currentUser) { sb.auth.signOut(); loadHome(); return; }
