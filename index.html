@@ -7,11 +7,14 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #fafafa; color: #111; }
-    header { position: sticky; top: 0; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); padding: 16px 24px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #eee; z-index: 10; }
-    .logo { font-size: 24px; font-weight: 800; color: #e60023; letter-spacing: -0.5px; }
-    input { flex: 1; max-width: 600px; padding: 12px 20px; border-radius: 24px; border: none; background: #efefef; font-size: 15px; outline: none; }
+    header { position: sticky; top: 0; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); padding: 14px 24px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #eee; z-index: 10; flex-wrap: wrap; }
+    .logo { font-size: 24px; font-weight: 800; color: #e60023; letter-spacing: -0.5px; cursor: pointer; }
+    input { flex: 1; min-width: 240px; max-width: 650px; padding: 12px 20px; border-radius: 24px; border: none; background: #efefef; font-size: 15px; outline: none; }
     input:focus { background: #e5e5e5; }
-    .masonry { column-count: 5; column-gap: 16px; padding: 24px; max-width: 1600px; margin: auto; }
+    .tags { display: flex; gap: 8px; padding: 12px 24px 0; max-width: 1600px; margin: auto; overflow-x: auto; }
+    .chip { background: #fff; border: 1px solid #ddd; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .chip:hover { background: #111; color: #fff; }
+    .masonry { column-count: 5; column-gap: 16px; padding: 20px 24px; max-width: 1600px; margin: auto; }
     @media (max-width: 1200px) { .masonry { column-count: 4; } }
     @media (max-width: 900px) { .masonry { column-count: 3; } }
     @media (max-width: 600px) { .masonry { column-count: 2; padding: 12px; column-gap: 12px; } }
@@ -25,24 +28,48 @@
 </head>
 <body>
   <header>
-    <div class="logo">PinAura</div>
-    <input type="text" id="search" placeholder="Rechercher une inspiration (ex: design, nature, mode)...">
+    <div class="logo" onclick="loadPins()">PinAura</div>
+    <input type="text" id="search" placeholder="Tapez un mot et appuyez sur Entrée (ex: voiture, mode, maison)...">
   </header>
+  <div class="tags">
+    <button class="chip" onclick="searchLive('architecture')">Architecture</button>
+    <button class="chip" onclick="searchLive('design')">Design</button>
+    <button class="chip" onclick="searchLive('nature')">Nature</button>
+    <button class="chip" onclick="searchLive('mode')">Mode</button>
+    <button class="chip" onclick="searchLive('voiture')">Voitures</button>
+    <button class="chip" onclick="searchLive('voyage')">Voyage</button>
+    <button class="chip" onclick="searchLive('decoration')">Décoration</button>
+  </div>
   <main class="masonry" id="grid"></main>
 
   <script>
+    const KEY = "59438551-69e62e067e14b6dd5307c132d";
     let allPins = [];
+
     async function loadPins() {
-      try {
-        const res = await fetch('pins.json?t=' + Date.now());
-        allPins = await res.json();
-        render(allPins);
-      } catch (e) {
-        document.getElementById('grid').innerHTML = '<p style="padding:20px">Le robot prépare les premières images...</p>';
-      }
+      const res = await fetch('pins.json?t=' + Date.now());
+      allPins = await res.json();
+      render(allPins);
     }
+
+    async function searchLive(query) {
+      if (!query.trim()) return loadPins();
+      document.getElementById('search').value = query;
+      document.getElementById('grid').innerHTML = '<p style="padding:20px">Recherche en cours...</p>';
+      const base = "https://pixabay.com" + "/api/";
+      const res = await fetch(`${base}?key=${KEY}&q=${encodeURIComponent(query)}&image_type=photo&lang=fr&per_page=30`);
+      const data = await res.json();
+      const results = (data.hits || []).map(p => ({
+        title: (p.tags.split(',')[0] || query).trim(),
+        tag: query,
+        url: p.webformatURL
+      }));
+      render(results);
+    }
+
     function render(pins) {
       const grid = document.getElementById('grid');
+      if (!pins.length) { grid.innerHTML = '<p style="padding:20px">Aucune image trouvée.</p>'; return; }
       grid.innerHTML = pins.map(p => `
         <div class="pin">
           <img src="${p.url}" alt="${p.title}" loading="lazy">
@@ -53,10 +80,11 @@
         </div>
       `).join('');
     }
-    document.getElementById('search').addEventListener('input', (e) => {
-      const q = e.target.value.toLowerCase();
-      render(allPins.filter(p => p.title.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q)));
+
+    document.getElementById('search').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchLive(e.target.value);
     });
+
     loadPins();
   </script>
 </body>
