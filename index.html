@@ -5,23 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PinAura — Inspiration quotidienne par IA</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTgiIGZpbGw9IiNmZjMzNjYiLz48cGF0aCBkPSJNMzIgMTIgQzM0IDI1IDM5IDMwIDUyIDMyIEMzOSAzNCAzNCAzOSAzMiA1MiBDMzAgMzkgMjUgMzQgMTIgMzIgQzI1IDMwIDMwIDI1IDMyIDEyIFoiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSI0NyIgY3k9IjE3IiByPSI0IiBmaWxsPSIjZmZkMTY2Ii8+PC9zdmc+">
-      <script>
-    ["cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
-     "cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js",
-     "cdn.jsdelivr.net/npm/nsfwjs@2.4.2/dist/nsfwjs.min.js"
-    ].forEach(u => document.write('<script src="https://' + u + '"><\/script>'));
+  <script>
+    ["cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"].forEach(u => document.write('<script src="https://' + u + '"><\/script>'));
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #fafafa; color: #111; }
-    header { position: sticky; top: 0; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); padding: 12px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #eee; z-index: 10; flex-wrap: wrap; }
+    header { position: sticky; top: 0; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); padding: 12px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #eee; z-index: 20; flex-wrap: wrap; }
     .logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, #ff3366, #7928ca); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; display: flex; align-items: center; gap: 8px; }
-    input, select { padding: 10px 16px; border-radius: 24px; border: 1px solid #e0e0e0; background: #f3f3f3; font-size: 14px; outline: none; }
-    #search { flex: 1; min-width: 200px; border: none; }
+    input, select { padding: 10px 16px; border-radius: 24px; border: 1px solid #e0e0e0; background: #f3f3f3; font-size: 14px; outline: none; width: 100%; }
+    #search { flex: 1; min-width: 180px; border: none; width: auto; }
     .btn { padding: 10px 15px; border-radius: 24px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
     .btn-primary { background: linear-gradient(135deg, #ff3366, #7928ca); color: #fff; }
     .btn-light { background: #efefef; color: #111; }
     .btn-danger { background: #d90429; color: #fff; }
+    .account-wrap { position: relative; display: none; }
+    .account-btn { display: flex; align-items: center; gap: 8px; background: #111; color: #fff; border: none; padding: 6px 14px 6px 6px; border-radius: 24px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #ff3366; }
+    .dropdown { display: none; position: absolute; right: 0; top: 46px; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid #eee; min-width: 210px; overflow: hidden; z-index: 50; }
+    .dropdown.open { display: block; }
+    .dropdown button { width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    .dropdown button:hover { background: #f5f5f5; }
     .tags { display: flex; gap: 8px; padding: 12px 20px 0; max-width: 1600px; margin: auto; overflow-x: auto; }
     .chip { background: #fff; border: 1px solid #ddd; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .chip:hover, .chip.active { background: #111; color: #fff; border-color: #111; }
@@ -42,15 +46,17 @@
     .modal-box { background: #fff; border-radius: 20px; max-width: 750px; width: 100%; overflow: hidden; display: flex; flex-direction: column; max-height: 90vh; }
     .modal-box img { max-height: 65vh; object-fit: contain; background: #111; width: 100%; }
     .modal-bar { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .card { background: #fff; padding: 26px; border-radius: 20px; max-width: 400px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: #fff; padding: 24px; border-radius: 20px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 11px; max-height: 90vh; overflow-y: auto; }
     .admin-banner { display: none; background: #111; color: #fff; padding: 10px 20px; justify-content: space-between; align-items: center; font-size: 13px; }
   </style>
 </head>
-<body>
+
+  <body>
   <div class="admin-banner" id="admin-banner">
     <span>🛡️ <strong>Mode Administrateur Actif</strong> — Vous pouvez supprimer n'importe quelle image du site.</span>
     <button class="btn btn-danger" onclick="exitAdmin()">Quitter Admin</button>
   </div>
+
   <header>
     <div class="logo" onclick="loadHome()">
       <svg width="32" height="32" viewBox="0 0 64 64"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3366"/><stop offset="100%" stop-color="#7928ca"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g2)"/><path d="M32 12 C34 25 39 30 52 32 C39 34 34 39 32 52 C30 39 25 34 12 32 C25 30 30 25 32 12 Z" fill="#fff"/><circle cx="47" cy="17" r="3.5" fill="#ffd166"/></svg>
@@ -60,7 +66,20 @@
     <button class="btn btn-light" id="btn-create" onclick="openCreator()" style="display:none;">🎨 Publier un dessin</button>
     <button class="btn btn-light" id="btn-favs" onclick="showFavorites()" style="display:none;">❤️ Mes Tableaux</button>
     <button class="btn btn-primary" id="btn-auth" onclick="openAuth()">Connexion</button>
+
+    <div class="account-wrap" id="account-wrap">
+      <button class="account-btn" onclick="toggleMenu(event)">
+        <img id="nav-avatar" class="avatar" src="">
+        <span>Compte ▾</span>
+      </button>
+      <div class="dropdown" id="account-menu">
+        <button onclick="showHistory()">🕒 1. Historique</button>
+        <button onclick="openProfileModal()">👤 2. Compte</button>
+        <button onclick="showDownloads()">⬇️ 3. Téléchargements</button>
+      </div>
+    </div>
   </header>
+
   <div class="tags">
     <button class="chip" onclick="loadHome()">Accueil H24</button>
     <button class="chip" onclick="filterCreator()">🎨 Créations des Membres</button>
@@ -71,6 +90,7 @@
     <button class="chip" onclick="searchLive('nature')">Nature</button>
     <button class="chip" onclick="searchLive('voiture')">Voitures</button>
   </div>
+
   <div id="boards-bar" class="tags" style="display:none; padding-bottom:8px;"></div>
   <main class="masonry" id="grid"></main>
 
@@ -80,7 +100,7 @@
       <div class="modal-bar">
         <strong id="modal-title"></strong>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <select id="board-select"></select>
+          <select id="board-select" style="width:auto;"></select>
           <button class="btn btn-primary" onclick="saveCurrentPin()">❤️ Enregistrer</button>
           <button id="modal-dl" class="btn btn-light" onclick="downloadDirect()">Télécharger</button>
         </div>
@@ -91,18 +111,39 @@
   <div class="modal" id="auth-modal" onclick="this.classList.remove('open')">
     <div class="card" onclick="event.stopPropagation()">
       <h3>Bienvenue sur PinAura</h3>
-      <p style="font-size:13px; color:#666;">Connectez-vous pour sauvegarder vos favoris ou publier vos dessins.</p>
       <input type="email" id="auth-email" placeholder="Adresse e-mail">
       <input type="password" id="auth-pass" placeholder="Mot de passe (6 caractères min.)">
+      <label style="font-size:12px; color:#555; font-weight:600;">Photo de profil (optionnel — importer ou caméra) :</label>
+      <input type="file" id="auth-avatar" accept="image/*" capture="user">
       <button class="btn btn-primary" onclick="handleAuth('login')">Se connecter</button>
       <button class="btn btn-light" onclick="handleAuth('signup')">Créer un compte gratuit</button>
+    </div>
+  </div>
+
+  <div class="modal" id="profile-modal" onclick="this.classList.remove('open')">
+    <div class="card" onclick="event.stopPropagation()">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img id="modal-avatar" style="width:56px;height:56px;border-radius:50%;object-fit:cover;background:#eee;" src="">
+        <div>
+          <strong id="profile-email"></strong>
+          <p style="font-size:12px; color:#666;">Membre PinAura</p>
+        </div>
+      </div>
+      <label style="font-size:12px; font-weight:600;">Changer la photo de profil (Caméra ou Fichier) :</label>
+      <input type="file" id="new-avatar" accept="image/*" capture="user">
+      <button class="btn btn-light" onclick="updateAvatar()">Mettre à jour la photo</button>
+      <label style="font-size:12px; font-weight:600;">Changer mon mot de passe :</label>
+      <input type="password" id="new-pass" placeholder="Nouveau mot de passe (6 caractères min.)">
+      <button class="btn btn-light" onclick="updatePassword()">Enregistrer le nouveau mot de passe</button>
+      <hr style="border:none; border-top:1px solid #eee;">
+      <button class="btn btn-danger" onclick="logoutUser()">Déconnexion</button>
     </div>
   </div>
 
   <div class="modal" id="creator-modal" onclick="this.classList.remove('open')">
     <div class="card" onclick="event.stopPropagation()">
       <h3>🎨 Publier votre dessin</h3>
-      <p style="font-size:12px; color:#666;">Protection IA active : les images sexuelles ou inappropriées sont automatiquement bloquées.</p>
+      <p style="font-size:12px; color:#666;">Protection automatique active : tout contenu inapproprié est bloqué.</p>
       <input type="text" id="draw-title" placeholder="Titre de votre dessin">
       <select id="draw-tag">
         <option value="dessin">Catégorie : Dessin / Croquis</option>
@@ -111,10 +152,11 @@
       </select>
       <input type="file" id="draw-file" accept="image/*">
       <p id="draw-status" style="font-size:13px; color:#e60023; font-weight:600;"></p>
-      <button class="btn btn-primary" id="btn-upload" onclick="uploadDrawing()">Vérifier par IA et Publier</button>
+      <button class="btn btn-primary" id="btn-upload" onclick="uploadDrawing()">Vérifier et Publier</button>
     </div>
   </div>
 
   <script src="app.js"></script>
 </body>
 </html>
+
