@@ -24,16 +24,16 @@ function openAuth() {
   document.getElementById('auth-modal').classList.add('open');
 }
 
-async function handleAuth(mode) {
-  const email = document.getElementById('auth-email').value;
+  async function handleAuth(mode) {
+  const email = document.getElementById('auth-email').value.trim();
   const password = document.getElementById('auth-pass').value;
+  if (!email || password.length < 6) return alert("Veuillez entrer un e-mail valide et un mot de passe de 6 caractères minimum.");
   const res = mode === 'login'
     ? await sb.auth.signInWithPassword({ email, password })
     : await sb.auth.signUp({ email, password });
   if (res.error) return alert("Erreur : " + res.error.message);
   document.getElementById('auth-modal').classList.remove('open');
 }
-
 async function loadBoards() {
   let res = await sb.from('boards').select('*').order('created_at');
   let data = res.data || [];
