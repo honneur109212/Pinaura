@@ -89,8 +89,24 @@ async function saveCurrentPin() {
   alert("Image enregistrée dans votre tableau !");
 }
 
-function openCreator() {
+async function openCreator() {
   if (!currentUser) return openAuth();
+  document.getElementById('boards-bar').style.display = 'flex';
+  document.getElementById('boards-bar').innerHTML = `
+    <span style="font-weight:700; padding:6px 10px; font-size:14px;">🎨 Mon Espace Créateur (${currentUser.email})</span>
+    <button class="btn btn-primary" onclick="openUploadForm()">+ Publier un dessin</button>
+  `;
+  document.getElementById('grid').innerHTML = '<p style="padding:20px">Chargement de vos créations...</p>';
+  const res = await sb.from('public_pins').select('*').eq('author_email', currentUser.email).order('created_at', { ascending: false });
+  const myPins = res.data || [];
+  if (!myPins.length) {
+    document.getElementById('grid').innerHTML = '<p style="padding:20px">Vous n\'avez pas encore publié de dessin. Cliquez sur <strong>+ Publier un dessin</strong> ci-dessus pour commencer !</p>';
+    return;
+  }
+  render(myPins.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url, isMine: true })));
+}
+
+function openUploadForm() {
   document.getElementById('draw-status').textContent = "";
   document.getElementById('creator-modal').classList.add('open');
 }
@@ -134,7 +150,7 @@ async function uploadDrawing() {
 
     document.getElementById('creator-modal').classList.remove('open');
     alert("Votre dessin est publié !");
-    filterCreator();
+        openCreator();
   } catch (err) {
     status.textContent = "Erreur : " + err.message;
   }
@@ -262,7 +278,7 @@ function render(pins) {
   grid.innerHTML = pins.map(p => {
     const safeTitle = (p.title || 'Inspiration').replace(/'/g, "\\'");
     const safeTag = (p.tag || 'pinaura').replace(/'/g, "\\'");
-    const delBtn = (isAdmin && p.id) ? `<button class="pin-del" onclick="adminDelete(event, '${p.id}')">🗑️ Supprimer</button>` : '';
+        const delBtn = ((isAdmin || p.isMine) && p.id) ? `<button class="pin-del" onclick="adminDelete(event, '${p.id}')">🗑️ Supprimer</button>` : '';
     return `
     <div class="pin" onclick="openModal('${p.url}', '${safeTitle}', '${safeTag}')">
       ${delBtn}
