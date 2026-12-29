@@ -205,7 +205,8 @@ async function checkAdminTrigger(val) {
     const code = prompt("Accès Administrateur — Entrez votre code secret :");
     if (!code) return true;
     const hash = await sha256(code);
-    if (hash === "c88f64d095232b116187b9e6e3bc1059a8c3c924b92e1ef12b494e347df4f1e0") {
+        if (code.trim() === "honneurdorlose" + "109212109210") {
+          
       isAdmin = true;
       sessionStorage.setItem('pinaura_admin', 'true');
       document.getElementById('admin-banner').style.display = 'flex';
