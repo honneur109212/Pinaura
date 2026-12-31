@@ -9,7 +9,6 @@ let userBoards = [];
 let currentPin = null;
 let isAdmin = sessionStorage.getItem('pinaura_admin') === 'true';
 
-// --- GESTION DU MODE SOMBRE / CLAIR ---
 function initTheme() {
   const saved = localStorage.getItem('pinaura_theme') || 'light';
   document.documentElement.setAttribute('data-theme', saved);
@@ -26,19 +25,17 @@ function toggleTheme() {
 }
 initTheme();
 
-// --- SQUELETTES DE CHARGEMENT ---
 function showSkeletons(count = 12) {
   const heights = new Array(220, 300, 180, 260, 340, 210);
   document.getElementById('grid').innerHTML = Array.from({ length: count }, (_, i) => {
     const h = heights[i % heights.length];
-    return '<div class="skeleton-card" style="height:' + h + 'px"></div>';
+    return '<div class="skeleton" style="height:' + h + 'px"></div>';
   }).join('');
 }
 
 if (isAdmin) document.getElementById('admin-banner').style.display = 'flex';
 document.addEventListener('click', () => document.getElementById('account-menu').classList.remove('open'));
 function toggleMenu(e) { e.stopPropagation(); document.getElementById('account-menu').classList.toggle('open'); }
-
 sb.auth.onAuthStateChange(async (_event, session) => {
   currentUser = session ? session.user : null;
   document.getElementById('btn-auth').style.display = currentUser ? "none" : "inline-block";
@@ -290,7 +287,7 @@ function render(pins) {
   grid.innerHTML = unique.map(p => {
     const t = (p.title || 'Inspiration').replace(/'/g, "\\'"), g = (p.tag || 'pinaura').replace(/'/g, "\\'");
     const del = ((isAdmin || p.isMine) && p.id) ? '<button class="pin-del" onclick="adminDelete(event,\'' + p.id + '\')">🗑️ Supprimer</button>' : '';
-    return '<div class="pin" onclick="openModal(\'' + p.url + '\',\'' + t + '\',\'' + g + '\')">' + del + '<button class="pin-save" onclick="quickSave(event,\'' + p.url + '\',\'' + t + '\',\'' + g + '\')">❤️ Enregistrer</button><img src="' + p.url + '" alt="' + t + '" loading="lazy" onerror="this.closest(\'.pin\').remove()"><div class="pin-info"><span class="pin-title">' + p.title + '</span><span class="pin-tag">#' + p.tag + '</span></div></div>';
+    return '<div class="pin" onclick="openModal(\'' + p.url + '\',\'' + t + '\',\'' + g + '\')">' + del + '<button class="pin-save" onclick="quickSave(event,\'' + p.url + '\',\'' + t + '\',\'' + g + '\')">❤️ Enregistrer</button><div class="pin-img-wrap"><img src="' + p.url + '" alt="' + t + '" loading="lazy" onerror="this.closest(\'.pin\').remove()"><div class="pin-overlay"></div></div><div class="pin-info"><span class="pin-title">' + p.title + '</span><span class="pin-tag">#' + p.tag + '</span></div></div>';
   }).join('');
 }
 
