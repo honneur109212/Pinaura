@@ -9,6 +9,32 @@ let userBoards = [];
 let currentPin = null;
 let isAdmin = sessionStorage.getItem('pinaura_admin') === 'true';
 
+// --- GESTION DU MODE SOMBRE / CLAIR ---
+function initTheme() {
+  const saved = localStorage.getItem('pinaura_theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('theme-btn');
+  if (btn) btn.textContent = saved === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('pinaura_theme', next);
+  const btn = document.getElementById('theme-btn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+initTheme();
+
+// --- SQUELETTES DE CHARGEMENT ---
+function showSkeletons(count = 12) {
+  const heights = new Array(220, 300, 180, 260, 340, 210);
+  document.getElementById('grid').innerHTML = Array.from({ length: count }, (_, i) => {
+    const h = heights[i % heights.length];
+    return '<div class="skeleton-card" style="height:' + h + 'px"></div>';
+  }).join('');
+}
+
 if (isAdmin) document.getElementById('admin-banner').style.display = 'flex';
 document.addEventListener('click', () => document.getElementById('account-menu').classList.remove('open'));
 function toggleMenu(e) { e.stopPropagation(); document.getElementById('account-menu').classList.toggle('open'); }
@@ -134,12 +160,11 @@ async function saveCurrentPin() {
   await sb.from('saved_pins').insert({ user_id: currentUser.id, board_id: document.getElementById('board-select').value, title: currentPin.title, tag: currentPin.tag, image_url: currentPin.url });
   alert("Image enregistrée !");
 }
-
 async function openCreator() {
   if (!currentUser) return openAuth();
   document.getElementById('boards-bar').style.display = 'flex';
   document.getElementById('boards-bar').innerHTML = '<span style="font-weight:700;padding:6px 10px;">🎨 Mon Espace Créateur (' + currentUser.email + ')</span><button class="btn btn-primary" onclick="openUploadForm()">+ Publier un dessin</button>';
-  document.getElementById('grid').innerHTML = '<p style="padding:20px">Chargement...</p>';
+  showSkeletons(12);
   const res = await sb.from('public_pins').select('*').eq('author_email', currentUser.email).order('created_at', { ascending: false });
   const myPins = res.data || [];
   if (!myPins.length) { document.getElementById('grid').innerHTML = '<p style="padding:20px">Aucun dessin publié. Cliquez sur <strong>+ Publier un dessin</strong> !</p>'; return; }
@@ -188,7 +213,7 @@ async function uploadDrawing() {
 
 async function loadHome() {
   document.getElementById('boards-bar').style.display = 'none';
-  document.getElementById('grid').innerHTML = '<p style="padding:20px">Chargement...</p>';
+  showSkeletons(12);
   try {
     const res = await sb.from('public_pins').select('*').order('created_at', { ascending: false }).limit(250);
     if (res.data && res.data.length) { render(res.data.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url }))); return; }
@@ -207,8 +232,8 @@ async function searchLive(query) {
   document.getElementById('boards-bar').style.display = 'none';
   if (!query.trim()) return loadHome();
   document.getElementById('search').value = query;
-  document.getElementById('grid').innerHTML = '<p style="padding:20px">Recherche...</p>';
-   const pApi = "https://" + "pixa" + "bay" + ".com/api/?key=";
+  showSkeletons(12);
+  const pApi = "https://" + "pixa" + "bay" + ".com/api/?key=";
   const wApi = "https://" + "commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+";
   const settled = await Promise.allSettled([
     fetch(pApi + PIXABAY_KEY + '&q=' + encodeURIComponent(query) + '&image_type=all&lang=fr&per_page=25').then(r => r.json()),
@@ -271,3 +296,4 @@ function render(pins) {
 
 document.getElementById('search').addEventListener('keydown', async e => { if (e.key === 'Enter') { if (await checkAdminTrigger(e.target.value)) return; searchLive(e.target.value); } });
 loadHome();
+
