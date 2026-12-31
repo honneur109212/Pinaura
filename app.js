@@ -208,7 +208,7 @@ async function searchLive(query) {
   if (!query.trim()) return loadHome();
   document.getElementById('search').value = query;
   document.getElementById('grid').innerHTML = '<p style="padding:20px">Recherche...</p>';
-  const pApi = "https://" + "https://pixabay.com";
+   const pApi = "https://" + "pixa" + "bay" + ".com/api/?key=";
   const wApi = "https://" + "commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+";
   const settled = await Promise.allSettled([
     fetch(pApi + PIXABAY_KEY + '&q=' + encodeURIComponent(query) + '&image_type=all&lang=fr&per_page=25').then(r => r.json()),
