@@ -1,3 +1,4 @@
+// ===== CONFIG - METS TES NOUVELLES CLÉS ICI =====
 const PIXABAY_KEY = "59438551-69e62e067e14b6dd5307c132d";
 const SUPA_URL = "https://" + "dwqbruxnlllxfvgqopjt.supabase.co";
 const SUPA_KEY = "sb_publishable_uw446u5tD3d9HbbaFDEB-w_iiU5NMdc";
@@ -6,10 +7,8 @@ const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 let currentUser = null;
 let userBoards = [];
 let currentPin = null;
-let isAdmin = sessionStorage.getItem('pinaura_admin') === 'true';
-let nsfwModel = null;
-
-if (isAdmin) document.getElementById('admin-banner').style.display = 'flex';
+let allPins = []; // <-- GARDE TOUTES LES IMAGES, NE LES EFFACE PLUS
+let isAdmin = false; // <-- L'admin ne doit plus être dans le code, on le gère dans Supabase
 
 sb.auth.onAuthStateChange(async (_event, session) => {
   currentUser = session ? session.user : null;
@@ -24,7 +23,7 @@ function openAuth() {
   document.getElementById('auth-modal').classList.add('open');
 }
 
-  async function handleAuth(mode) {
+async function handleAuth(mode) {
   const email = document.getElementById('auth-email').value.trim();
   const password = document.getElementById('auth-pass').value;
   if (!email || password.length < 6) return alert("Veuillez entrer un e-mail valide et un mot de passe de 6 caractères minimum.");
@@ -34,10 +33,11 @@ function openAuth() {
   if (res.error) return alert("Erreur : " + res.error.message);
   document.getElementById('auth-modal').classList.remove('open');
 }
+
 async function loadBoards() {
   let res = await sb.from('boards').select('*').order('created_at');
   let data = res.data || [];
-  if (!data.length) {
+  if (!data.length && currentUser) {
     const ins = await sb.from('boards').insert({ user_id: currentUser.id, name: 'Mes Favoris' }).select();
     data = ins.data || [];
   }
@@ -65,7 +65,8 @@ async function showFavorites(boardId) {
   let query = sb.from('saved_pins').select('*').order('created_at', { ascending: false });
   if (boardId) query = query.eq('board_id', boardId);
   const res = await query;
-  render((res.data || []).map(p => ({ title: p.title, tag: p.tag, url: p.image_url })));
+  // Favoris = nouvelle liste, on remplace
+  render((res.data || []).map(p => ({ title: p.title, tag: p.tag, url: p.image_url })), false);
 }
 
 async function quickSave(e, url, title, tag) {
@@ -103,7 +104,7 @@ async function openCreator() {
     document.getElementById('grid').innerHTML = '<p style="padding:20px">Vous n\'avez pas encore publié de dessin. Cliquez sur <strong>+ Publier un dessin</strong> ci-dessus pour commencer !</p>';
     return;
   }
-  render(myPins.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url, isMine: true })));
+  render(myPins.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url, isMine: true })), false);
 }
 
 function openUploadForm() {
@@ -124,8 +125,8 @@ async function uploadDrawing() {
   status.textContent = "Analyse de sécurité par IA en cours...";
 
   try {
-    if (!nsfwModel && window.nsfwjs) nsfwModel = await window.nsfwjs.load();
-    if (nsfwModel) {
+    if (window.nsfwjs) {
+      const nsfwModel = await window.nsfwjs.load();
       const img = document.createElement('img');
       img.src = URL.createObjectURL(file);
       await new Promise(r => img.onload = r);
@@ -150,7 +151,7 @@ async function uploadDrawing() {
 
     document.getElementById('creator-modal').classList.remove('open');
     alert("Votre dessin est publié !");
-        openCreator();
+    openCreator();
   } catch (err) {
     status.textContent = "Erreur : " + err.message;
   }
@@ -163,18 +164,23 @@ async function loadHome() {
   try {
     const res = await sb.from('public_pins').select('*').order('created_at', { ascending: false }).limit(250);
     if (res.data && res.data.length) {
-      render(res.data.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url })));
+      render(res.data.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url })), false);
       return;
     }
   } catch (e) {}
-  const fallback = await fetch('pins.json?t=' + Date.now());
-  render(await fallback.json());
+  try {
+    const fallback = await fetch('pins.json?t=' + Date.now());
+    render(await fallback.json(), false);
+  } catch (e) {
+    document.getElementById('grid').innerHTML = '<p style="padding:20px">Impossible de charger les images.</p>';
+  }
 }
 
 async function filterCreator() {
   document.getElementById('boards-bar').style.display = 'none';
+  document.getElementById('grid').innerHTML = '<p style="padding:20px">Chargement...</p>';
   const res = await sb.from('public_pins').select('*').eq('source', 'createur').order('created_at', { ascending: false });
-  render((res.data || []).map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url })));
+  render((res.data || []).map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url })), false);
 }
 
 async function searchLive(query) {
@@ -183,8 +189,9 @@ async function searchLive(query) {
   document.getElementById('search').value = query;
   document.getElementById('grid').innerHTML = '<p style="padding:20px">Recherche sur Pixabay & Wikimedia...</p>';
 
-  const pBase = "https://" + "https://pixabay.com";
-  const wBase = "https://" + "commons.wikimedia.org/w/api.php";
+  // CORRIGÉ : avant c'était https://https://pixabay.com
+  const pBase = "https://pixabay.com/api/";
+  const wBase = "https://commons.wikimedia.org/w/api.php";
 
   const settled = await Promise.allSettled([
     fetch(`${pBase}?key=${PIXABAY_KEY}&q=${encodeURIComponent(query)}&image_type=all&lang=fr&per_page=25`).then(r => r.json()),
@@ -207,39 +214,13 @@ async function searchLive(query) {
       }
     });
   }
-  render(results);
+  // Nouvelle recherche = on remplace
+  render(results, false);
 }
 
-async function sha256(str) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function checkAdminTrigger(val) {
-  if (val.trim().toLowerCase() === "admin/honneurdorlose") {
-    document.getElementById('search').value = "";
-    const code = prompt("Accès Administrateur — Entrez votre code secret :");
-    if (!code) return true;
-    const hash = await sha256(code);
-        if (code.trim() === "honneurdorlose" + "109212109210") {
-          
-      isAdmin = true;
-      sessionStorage.setItem('pinaura_admin', 'true');
-      document.getElementById('admin-banner').style.display = 'flex';
-      loadHome();
-    } else {
-      alert("Code administrateur incorrect.");
-    }
-    return true;
-  }
-  return false;
-}
-
-function exitAdmin() {
-  isAdmin = false;
-  sessionStorage.removeItem('pinaura_admin');
-  document.getElementById('admin-banner').style.display = 'none';
-  loadHome();
+// Pour ajouter des images SANS effacer les anciennes (ton robot)
+function ajouterImages(nouvellesImages) {
+  render(nouvellesImages, true);
 }
 
 async function adminDelete(e, id) {
@@ -272,18 +253,28 @@ async function downloadDirect() {
   btn.textContent = "Télécharger";
 }
 
-function render(pins) {
+// ===== C'EST ICI QUE LE BUG ÉTAIT CORRIGÉ =====
+function render(pins, ajouter = false) {
   const grid = document.getElementById('grid');
-  if (!pins || !pins.length) { grid.innerHTML = '<p style="padding:20px">Aucune image trouvée.</p>'; return; }
-  grid.innerHTML = pins.map(p => {
+  if (ajouter) {
+    // On AJOUTE, on n'efface pas
+    allPins = [...allPins, ...pins];
+  } else {
+    // Nouvelle page / nouvelle recherche, on remplace
+    allPins = pins || [];
+  }
+
+  if (!allPins.length) { grid.innerHTML = '<p style="padding:20px">Aucune image trouvée.</p>'; return; }
+
+  grid.innerHTML = allPins.map(p => {
     const safeTitle = (p.title || 'Inspiration').replace(/'/g, "\\'");
     const safeTag = (p.tag || 'pinaura').replace(/'/g, "\\'");
-        const delBtn = ((isAdmin || p.isMine) && p.id) ? `<button class="pin-del" onclick="adminDelete(event, '${p.id}')">🗑️ Supprimer</button>` : '';
+    const delBtn = ((isAdmin || p.isMine) && p.id) ? `<button class="pin-del" onclick="adminDelete(event, '${p.id}')">🗑️ Supprimer</button>` : '';
     return `
     <div class="pin" onclick="openModal('${p.url}', '${safeTitle}', '${safeTag}')">
       ${delBtn}
       <button class="pin-save" onclick="quickSave(event, '${p.url}', '${safeTitle}', '${safeTag}')">❤️ Enregistrer</button>
-      <img src="${p.url}" alt="${safeTitle}" loading="lazy" onerror="this.parentElement.remove()">
+      <img src="${p.url}" alt="${safeTitle}" loading="lazy" onerror="this.src='https://picsum.photos/400/600'">
       <div class="pin-info">
         <span class="pin-title">${p.title}</span>
         <span class="pin-tag">#${p.tag}</span>
@@ -294,7 +285,6 @@ function render(pins) {
 
 document.getElementById('search').addEventListener('keydown', async (e) => {
   if (e.key === 'Enter') {
-    if (await checkAdminTrigger(e.target.value)) return;
     searchLive(e.target.value);
   }
 });
