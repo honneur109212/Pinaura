@@ -1,76 +1,138 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PinAura — Inspiration quotidienne par IA</title>
+  <title>PinAura — Inspiration & Création IA</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTgiIGZpbGw9IiNmZjMzNjYiLz48cGF0aCBkPSJNMzIgMTIgQzM0IDI1IDM5IDMwIDUyIDMyIEMzOSAzNCAzNCAzOSAzMiA1MiBDMzAgMzkgMjUgMzQgMTIgMzIgQzI1IDMwIDMwIDI1IDMyIDEyIFoiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSI0NyIgY3k9IjE3IiByPSI0IiBmaWxsPSIjZmZkMTY2Ii8+PC9zdmc+">
+  <link href="https://googleapis.com" rel="stylesheet">
   <script>
     ["cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"].forEach(u => document.write('<script src="https://' + u + '"><\/script>'));
   </script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #fafafa; color: #111; }
-    header { position: sticky; top: 0; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); padding: 12px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #eee; z-index: 20; flex-wrap: wrap; }
-    .logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, #ff3366, #7928ca); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; display: flex; align-items: center; gap: 8px; }
-    input, select { padding: 10px 16px; border-radius: 24px; border: 1px solid #e0e0e0; background: #f3f3f3; font-size: 14px; outline: none; width: 100%; }
-    #search { flex: 1; min-width: 180px; border: none; width: auto; }
-    .btn { padding: 10px 15px; border-radius: 24px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
-    .btn-primary { background: linear-gradient(135deg, #ff3366, #7928ca); color: #fff; }
-    .btn-light { background: #efefef; color: #111; }
-    .btn-danger { background: #d90429; color: #fff; }
-    .account-wrap { position: relative; display: none; }
-    .account-btn { display: flex; align-items: center; gap: 8px; background: #111; color: #fff; border: none; padding: 6px 14px 6px 6px; border-radius: 24px; font-weight: 600; font-size: 13px; cursor: pointer; }
-    .avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #ff3366; }
-    .dropdown { display: none; position: absolute; right: 0; top: 46px; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid #eee; min-width: 210px; overflow: hidden; z-index: 50; }
-    .dropdown.open { display: block; }
-    .dropdown button { width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 10px; }
-    .dropdown button:hover { background: #f5f5f5; }
-    .tags { display: flex; gap: 8px; padding: 12px 20px 0; max-width: 1600px; margin: auto; overflow-x: auto; }
-    .chip { background: #fff; border: 1px solid #ddd; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .chip:hover, .chip.active { background: #111; color: #fff; border-color: #111; }
-    .masonry { column-count: 5; column-gap: 16px; padding: 20px; max-width: 1600px; margin: auto; }
-    @media (max-width: 1200px) { .masonry { column-count: 4; } }
-    @media (max-width: 900px) { .masonry { column-count: 3; } }
-    @media (max-width: 600px) { .masonry { column-count: 2; padding: 12px; column-gap: 12px; } }
-    .pin { position: relative; break-inside: avoid; margin-bottom: 16px; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.06); cursor: zoom-in; }
-    .pin img { width: 100%; display: block; }
-    .pin-save { position: absolute; top: 10px; right: 10px; background: #e60023; color: #fff; border: none; padding: 7px 13px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; opacity: 0; transition: opacity 0.2s; }
-    .pin:hover .pin-save { opacity: 1; }
-    .pin-del { position: absolute; top: 10px; left: 10px; background: #000; color: #fff; border: none; padding: 7px 12px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; }
-    .pin-info { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .pin-title { font-size: 13px; font-weight: 600; }
-    .pin-tag { font-size: 11px; color: #666; background: #f2f2f2; padding: 2px 8px; border-radius: 10px; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
-    .modal.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 20px; max-width: 750px; width: 100%; overflow: hidden; display: flex; flex-direction: column; max-height: 90vh; }
-    .modal-box img { max-height: 65vh; object-fit: contain; background: #111; width: 100%; }
-    .modal-bar { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .card { background: #fff; padding: 24px; border-radius: 20px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 11px; max-height: 90vh; overflow-y: auto; }
-    .admin-banner { display: none; background: #111; color: #fff; padding: 10px 20px; justify-content: space-between; align-items: center; font-size: 13px; }
-  </style>
-</head>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-glass: rgba(255, 255, 255, 0.88);
+      --text: #111827;
+      --text-muted: #6b7280;
+      --border: rgba(0, 0, 0, 0.08);
+      --input-bg: #eef0f4;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      --accent: linear-gradient(135deg, #ff3366, #7928ca);
+      --shimmer: linear-gradient(90deg, #eceef2 25%, #f8f9fb 50%, #eceef2 75%);
+    }
+    [data-theme="dark"] {
+      --bg: #0b0d12;
+      --surface: #151922;
+      --surface-glass: rgba(21, 25, 34, 0.88);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.08);
+      --input-bg: #1f2430;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      --shimmer: linear-gradient(90deg, #1a1f2b 25%, #252c3d 50%, #1a1f2b 75%);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; padding-bottom: 74px; }
+    
+    header { position: sticky; top: 0; background: var(--surface-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 12px 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); z-index: 30; }
+    .logo { font-size: 22px; font-weight: 800; background: var(--accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; display: flex; align-items: center; gap: 9px; letter-spacing: -0.6px; }
+    
+    .search-box { flex: 1; position: relative; display: flex; align-items: center; max-width: 680px; }
+    .search-box svg { position: absolute; left: 16px; color: var(--text-muted); pointer-events: none; }
+    #search { width: 100%; padding: 11px 18px 11px 42px; border-radius: 99px; border: 1px solid transparent; background: var(--input-bg); color: var(--text); font-size: 14px; outline: none; transition: all 0.2s; }
+    #search:focus { border-color: #ff3366; background: var(--surface); box-shadow: 0 0 0 4px rgba(255, 51, 102, 0.12); }
 
-  <body>
+    .btn { padding: 10px 16px; border-radius: 99px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; transition: transform 0.15s, opacity 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(255, 51, 102, 0.3); }
+    .btn-light { background: var(--input-bg); color: var(--text); }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; transition: transform 0.2s; flex-shrink: 0; }
+    .icon-btn:hover { transform: rotate(15deg); }
+
+    .account-wrap { position: relative; display: none; }
+    .account-btn { display: flex; align-items: center; gap: 8px; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); padding: 4px 12px 4px 4px; border-radius: 99px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+    .dropdown { display: none; position: absolute; right: 0; top: 48px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); min-width: 220px; overflow: hidden; z-index: 50; animation: popIn 0.18s ease-out; }
+    .dropdown.open { display: block; }
+    .dropdown button { width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; color: var(--text); font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    .dropdown button:hover { background: var(--input-bg); }
+
+    .tags { display: flex; gap: 8px; padding: 14px 24px 4px; max-width: 1640px; margin: auto; overflow-x: auto; scrollbar-width: none; }
+    .tags::-webkit-scrollbar { display: none; }
+    .chip { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 8px 16px; border-radius: 99px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+    .chip:hover, .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    .masonry { column-count: 5; column-gap: 18px; padding: 18px 24px; max-width: 1640px; margin: auto; }
+    @media (max-width: 1250px) { .masonry { column-count: 4; } }
+    @media (max-width: 900px) { .masonry { column-count: 3; } }
+    @media (max-width: 640px) {
+      header { padding: 10px 14px; }
+      .desktop-only { display: none !important; }
+      .masonry { column-count: 2; padding: 12px; column-gap: 12px; }
+    }
+
+    .pin { position: relative; break-inside: avoid; margin-bottom: 18px; border-radius: 20px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--border); cursor: zoom-in; animation: fadeUp 0.4s ease-out; }
+    .pin-img-wrap { overflow: hidden; position: relative; }
+    .pin img { width: 100%; display: block; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+    .pin:hover img { transform: scale(1.05); }
+    .pin-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.35), transparent 45%); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+    .pin:hover .pin-overlay { opacity: 1; }
+    .pin-save { position: absolute; top: 12px; right: 12px; background: #ff3366; color: #fff; border: none; padding: 8px 14px; border-radius: 99px; font-weight: 700; font-size: 12px; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: all 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.25); z-index: 2; }
+    .pin:hover .pin-save { opacity: 1; transform: translateY(0); }
+    .pin-del { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.8); color: #fff; border: none; padding: 8px 12px; border-radius: 99px; font-weight: 700; font-size: 12px; cursor: pointer; z-index: 2; }
+    .pin-info { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pin-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pin-tag { font-size: 11px; color: var(--text-muted); background: var(--input-bg); padding: 3px 9px; border-radius: 99px; font-weight: 600; }
+
+    .skeleton { break-inside: avoid; margin-bottom: 18px; border-radius: 20px; background: var(--shimmer); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+    .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface-glass); backdrop-filter: blur(16px); border-top: 1px solid var(--border); padding: 8px 16px; justify-content: space-around; z-index: 40; }
+    .mobile-nav button { background: none; border: none; color: var(--text); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+    .mobile-nav span.ico { font-size: 20px; }
+    @media (max-width: 640px) { .mobile-nav { display: flex; } }
+
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); backdrop-filter: blur(6px); z-index: 100; justify-content: center; align-items: center; padding: 16px; }
+    .modal.open { display: flex; }
+    .modal-box { background: var(--surface); color: var(--text); border-radius: 24px; max-width: 820px; width: 100%; overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; animation: popIn 0.22s ease-out; border: 1px solid var(--border); }
+    .modal-box img { max-height: 68vh; object-fit: contain; background: #090a0f; width: 100%; }
+    .modal-bar { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card { background: var(--surface); color: var(--text); padding: 26px; border-radius: 24px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 12px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border); animation: popIn 0.22s ease-out; }
+    .card input, .card select, #board-select { padding: 11px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 14px; outline: none; }
+    .admin-banner { display: none; background: linear-gradient(90deg, #111, #2b0918); color: #fff; padding: 10px 20px; justify-content: space-between; align-items: center; font-size: 13px; }
+
+html
+<body>
   <div class="admin-banner" id="admin-banner">
-    <span>🛡️ <strong>Mode Administrateur Actif</strong> — Vous pouvez supprimer n'importe quelle image du site.</span>
+    <span>🛡️ <strong>Mode Administrateur Actif</strong> — Contrôle total sur les publications.</span>
     <button class="btn btn-danger" onclick="exitAdmin()">Quitter Admin</button>
   </div>
 
   <header>
     <div class="logo" onclick="loadHome()">
-      <svg width="32" height="32" viewBox="0 0 64 64"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3366"/><stop offset="100%" stop-color="#7928ca"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g2)"/><path d="M32 12 C34 25 39 30 52 32 C39 34 34 39 32 52 C30 39 25 34 12 32 C25 30 30 25 32 12 Z" fill="#fff"/><circle cx="47" cy="17" r="3.5" fill="#ffd166"/></svg>
+      <svg width="34" height="34" viewBox="0 0 64 64"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3366"/><stop offset="100%" stop-color="#7928ca"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g2)"/><path d="M32 12 C34 25 39 30 52 32 C39 34 34 39 32 52 C30 39 25 34 12 32 C25 30 30 25 32 12 Z" fill="#fff"/><circle cx="47" cy="17" r="3.5" fill="#ffd166"/></svg>
       <span>PinAura</span>
     </div>
-    <input type="text" id="search" placeholder="Rechercher (dessin, manga, voiture, architecture)...">
-    <button class="btn btn-light" id="btn-create" onclick="openCreator()" style="display:none;">🎨 Publier un dessin</button>
-    <button class="btn btn-light" id="btn-favs" onclick="showFavorites()" style="display:none;">❤️ Mes Tableaux</button>
+
+    <div class="search-box">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="search" placeholder="Explorer des idées, dessins, designs...">
+    </div>
+
+    <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Changer de thème">🌙</button>
+    <button class="btn btn-light desktop-only" id="btn-create" onclick="openCreator()" style="display:none;">🎨 Publier</button>
+    <button class="btn btn-light desktop-only" id="btn-favs" onclick="showFavorites()" style="display:none;">❤️ Tableaux</button>
     <button class="btn btn-primary" id="btn-auth" onclick="openAuth()">Connexion</button>
 
     <div class="account-wrap" id="account-wrap">
       <button class="account-btn" onclick="toggleMenu(event)">
         <img id="nav-avatar" class="avatar" src="">
-        <span>Compte ▾</span>
+        <span class="desktop-only">Compte ▾</span>
       </button>
       <div class="dropdown" id="account-menu">
         <button onclick="showHistory()">🕒 1. Historique</button>
@@ -81,8 +143,8 @@
   </header>
 
   <div class="tags">
-    <button class="chip" onclick="loadHome()">Accueil H24</button>
-    <button class="chip" onclick="filterCreator()">🎨 Créations des Membres</button>
+    <button class="chip" onclick="loadHome()">✨ Pour vous</button>
+    <button class="chip" onclick="filterCreator()">🎨 Créations Membres</button>
     <button class="chip" onclick="searchLive('dessin croquis')">Dessins</button>
     <button class="chip" onclick="searchLive('manga anime')">Manga</button>
     <button class="chip" onclick="searchLive('architecture')">Architecture</button>
@@ -94,13 +156,20 @@
   <div id="boards-bar" class="tags" style="display:none; padding-bottom:8px;"></div>
   <main class="masonry" id="grid"></main>
 
+  <nav class="mobile-nav">
+    <button onclick="loadHome()"><span class="ico">🏠</span><span>Accueil</span></button>
+    <button onclick="filterCreator()"><span class="ico">🎨</span><span>Créations</span></button>
+    <button onclick="openCreator()"><span class="ico">➕</span><span>Publier</span></button>
+    <button onclick="showFavorites()"><span class="ico">❤️</span><span>Tableaux</span></button>
+  </nav>
+
   <div class="modal" id="modal" onclick="this.classList.remove('open')">
     <div class="modal-box" onclick="event.stopPropagation()">
       <img id="modal-img" src="">
       <div class="modal-bar">
         <strong id="modal-title"></strong>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <select id="board-select" style="width:auto;"></select>
+          <select id="board-select"></select>
           <button class="btn btn-primary" onclick="saveCurrentPin()">❤️ Enregistrer</button>
           <button id="modal-dl" class="btn btn-light" onclick="downloadDirect()">Télécharger</button>
         </div>
@@ -113,7 +182,7 @@
       <h3>Bienvenue sur PinAura</h3>
       <input type="email" id="auth-email" placeholder="Adresse e-mail">
       <input type="password" id="auth-pass" placeholder="Mot de passe (6 caractères min.)">
-      <label style="font-size:12px; color:#555; font-weight:600;">Photo de profil (optionnel — importer ou caméra) :</label>
+      <label style="font-size:12px; color:var(--text-muted); font-weight:600;">Photo de profil (optionnel — importer ou caméra) :</label>
       <input type="file" id="auth-avatar" accept="image/*" capture="user">
       <button class="btn btn-primary" onclick="handleAuth('login')">Se connecter</button>
       <button class="btn btn-light" onclick="handleAuth('signup')">Créer un compte gratuit</button>
@@ -123,10 +192,10 @@
   <div class="modal" id="profile-modal" onclick="this.classList.remove('open')">
     <div class="card" onclick="event.stopPropagation()">
       <div style="display:flex; align-items:center; gap:12px;">
-        <img id="modal-avatar" style="width:56px;height:56px;border-radius:50%;object-fit:cover;background:#eee;" src="">
+        <img id="modal-avatar" style="width:56px;height:56px;border-radius:50%;object-fit:cover;" src="">
         <div>
           <strong id="profile-email"></strong>
-          <p style="font-size:12px; color:#666;">Membre PinAura</p>
+          <p style="font-size:12px; color:var(--text-muted);">Membre PinAura</p>
         </div>
       </div>
       <label style="font-size:12px; font-weight:600;">Changer la photo de profil (Caméra ou Fichier) :</label>
@@ -135,7 +204,7 @@
       <label style="font-size:12px; font-weight:600;">Changer mon mot de passe :</label>
       <input type="password" id="new-pass" placeholder="Nouveau mot de passe (6 caractères min.)">
       <button class="btn btn-light" onclick="updatePassword()">Enregistrer le nouveau mot de passe</button>
-      <hr style="border:none; border-top:1px solid #eee;">
+      <hr style="border:none; border-top:1px solid var(--border);">
       <button class="btn btn-danger" onclick="logoutUser()">Déconnexion</button>
     </div>
   </div>
@@ -143,7 +212,7 @@
   <div class="modal" id="creator-modal" onclick="this.classList.remove('open')">
     <div class="card" onclick="event.stopPropagation()">
       <h3>🎨 Publier votre dessin</h3>
-      <p style="font-size:12px; color:#666;">Protection automatique active : tout contenu inapproprié est bloqué.</p>
+      <p style="font-size:12px; color:var(--text-muted);">Protection automatique active : tout contenu inapproprié est bloqué.</p>
       <input type="text" id="draw-title" placeholder="Titre de votre dessin">
       <select id="draw-tag">
         <option value="dessin">Catégorie : Dessin / Croquis</option>
@@ -151,7 +220,7 @@
         <option value="illustration">Catégorie : Illustration / Peinture</option>
       </select>
       <input type="file" id="draw-file" accept="image/*">
-      <p id="draw-status" style="font-size:13px; color:#e60023; font-weight:600;"></p>
+      <p id="draw-status" style="font-size:13px; color:#ff3366; font-weight:600;"></p>
       <button class="btn btn-primary" id="btn-upload" onclick="uploadDrawing()">Vérifier et Publier</button>
     </div>
   </div>
@@ -159,4 +228,3 @@
   <script src="app.js"></script>
 </body>
 </html>
-
