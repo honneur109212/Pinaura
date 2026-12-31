@@ -1,0 +1,125 @@
+:root {
+  --bg: #ffffff;
+  --surface: #f4f4f6;
+  --card: #ffffff;
+  --text: #111111;
+  --text-muted: #6e6e73;
+  --primary: #e60023;
+  --primary-hover: #ad081b;
+  --border: rgba(0, 0, 0, 0.08);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --skeleton-base: #e2e5e7;
+  --skeleton-shine: rgba(255, 255, 255, 0.6);
+}
+
+[data-theme="dark"] {
+  --bg: #0f0f11;
+  --surface: #1c1c1f;
+  --card: #18181b;
+  --text: #f5f5f7;
+  --text-muted: #98989d;
+  --border: rgba(255, 255, 255, 0.1);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --skeleton-base: #262629;
+  --skeleton-shine: rgba(255, 255, 255, 0.08);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.3s ease;
+  padding-bottom: 80px;
+}
+
+/* Grille Masonry Moderne */
+#grid {
+  column-count: 5;
+  column-gap: 16px;
+  padding: 16px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+@media (max-width: 1200px) { #grid { column-count: 4; } }
+@media (max-width: 900px)  { #grid { column-count: 3; } }
+@media (max-width: 600px)  { #grid { column-count: 2; column-gap: 12px; padding: 12px; } }
+
+/* Carte Pin & Animations */
+.pin {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  background: var(--card);
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+  cursor: zoom-in;
+  box-shadow: var(--shadow);
+  animation: fadeUp 0.4s ease forwards;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pin:hover { transform: translateY(-4px); }
+.pin img {
+  width: 100%;
+  display: block;
+  border-radius: 18px;
+  transition: filter 0.3s ease;
+}
+.pin:hover img { filter: brightness(0.85); }
+
+/* Bouton Enregistrer flottant */
+.pin-save {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-5px);
+  transition: all 0.2s ease;
+  z-index: 2;
+}
+.pin:hover .pin-save { opacity: 1; transform: translateY(0); }
+.pin-save:hover { background: var(--primary-hover); }
+
+.pin-info {
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.pin-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pin-tag { font-size: 11px; color: var(--text-muted); background: var(--surface); padding: 3px 8px; border-radius: 10px; }
+
+/* Squelettes de chargement (Shimmer) */
+.skeleton-card {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  background: var(--skeleton-base);
+  position: relative;
+  overflow: hidden;
+}
+.skeleton-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
