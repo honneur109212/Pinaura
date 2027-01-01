@@ -233,6 +233,28 @@
     </div>
   </div>
 
+  <!-- MODALE NOTIFICATIONS (CLOCHE) -->
+<div class="modal" id="notif-modal" onclick="this.classList.remove('open')">
+  <div class="card" onclick="event.stopPropagation()" style="max-width:460px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>🔔 Notifications</h3>
+      <button class="btn btn-light" onclick="markAllNotifsRead()">Tout lire</button>
+    </div>
+    <div id="notif-list" style="display:flex; flex-direction:column; gap:8px; max-height:60vh; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- MODALE TABLEAU DE BORD ADMIN -->
+<div class="modal" id="admin-modal" onclick="this.classList.remove('open')">
+  <div class="card" onclick="event.stopPropagation()" style="max-width:650px; width:100%;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 id="admin-modal-title">Panneau Administrateur</h3>
+      <button class="btn btn-light" onclick="document.getElementById('admin-modal').classList.remove('open')">Fermer</button>
+    </div>
+    <div id="admin-modal-body" style="display:flex; flex-direction:column; gap:10px; max-height:65vh; overflow-y:auto;"></div>
+  </div>
+</div>
+
   <script src="app.js"></script>
 </body>
 </html>
