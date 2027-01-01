@@ -156,6 +156,10 @@ function getPinKey(pin) {
   return (pin.url || '') + '::' + (pin.title || '');
 }
 
+function getPinKey(pin) {
+  return (pin.url || '') + '::' + (pin.title || '');
+}
+
 async function openModal(url, title, tag) {
   currentPin = { url, title, tag };
   addToLocalList('pinaura_history', currentPin);
