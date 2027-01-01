@@ -152,11 +152,77 @@ async function quickSave(e, url, title, tag) {
   setTimeout(() => e.target.textContent = "❤️ Enregistrer", 1500);
 }
 
-async function saveCurrentPin() {
-  if (!currentUser) { document.getElementById('modal').classList.remove('open'); return openAuth(); }
-  await sb.from('saved_pins').insert({ user_id: currentUser.id, board_id: document.getElementById('board-select').value, title: currentPin.title, tag: currentPin.tag, image_url: currentPin.url });
-  alert("Image enregistrée !");
+async function openModal(url, title, tag) {
+  currentPin = { url, title, tag };
+  addToLocalList('pinaura_history', currentPin);
+  document.getElementById('modal-img').src = url;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal').classList.add('open');
+  await loadSocialData(url);
 }
+
+async function loadSocialData(url) {
+  const likesRes = await sb.from('public_likes').select('*').eq('pin_url', url);
+  const likes = likesRes.data || [];
+  const isLiked = currentUser && likes.some(l => l.user_id === currentUser.id);
+  const likeBtn = document.getElementById('btn-like');
+  likeBtn.innerHTML = (isLiked ? '❤️ ' : '🤍 ') + '<span id="like-count">' + likes.length + '</span>';
+
+  const comRes = await sb.from('public_comments').select('*').eq('pin_url', url).order('created_at', { ascending: true });
+  const comments = comRes.data || [];
+  document.getElementById('comment-count').textContent = comments.length;
+  const list = document.getElementById('comments-list');
+
+  if (!comments.length) {
+    list.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">Soyez le premier à commenter !</p>';
+    return;
+  }
+
+  list.innerHTML = comments.map(c => {
+    const canDel = (currentUser && currentUser.id === c.user_id) || isAdmin;
+    const delBtn = canDel ? '<button onclick="deleteComment(\'' + c.id + '\')" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:11px;margin-left:8px;">Supprimer</button>' : '';
+    return '<div style="background:var(--input-bg); padding:10px 14px; border-radius:14px; font-size:13px;">' +
+             '<div style="display:flex; justify-content:space-between; margin-bottom:2px;">' +
+               '<strong style="font-size:12px;">' + c.author_name + '</strong>' + delBtn +
+             '</div>' +
+             '<span>' + c.content.replace(/</g, "&lt;") + '</span>' +
+           '</div>';
+  }).join('');
+}
+
+async function toggleLike() {
+  if (!currentUser) { document.getElementById('modal').classList.remove('open'); return openAuth(); }
+  const url = currentPin.url;
+  const check = await sb.from('public_likes').select('id').eq('pin_url', url).eq('user_id', currentUser.id);
+  if (check.data && check.data.length) {
+    await sb.from('public_likes').delete().eq('pin_url', url).eq('user_id', currentUser.id);
+  } else {
+    await sb.from('public_likes').insert({ pin_url: url, user_id: currentUser.id });
+  }
+  await loadSocialData(url);
+}
+
+async function postComment() {
+  if (!currentUser) { document.getElementById('modal').classList.remove('open'); return openAuth(); }
+  const input = document.getElementById('comment-input');
+  const content = input.value.trim();
+  if (!content) return;
+  const authorName = currentUser.email.split('@')[0];
+  input.value = '';
+  await sb.from('public_comments').insert({
+    pin_url: currentPin.url,
+    user_id: currentUser.id,
+    author_name: authorName,
+    content: content
+  });
+  await loadSocialData(currentPin.url);
+}
+
+async function deleteComment(id) {
+  await sb.from('public_comments').delete().eq('id', id);
+  await loadSocialData(currentPin.url);
+}
+
 async function openCreator() {
   if (!currentUser) return openAuth();
   document.getElementById('boards-bar').style.display = 'flex';
