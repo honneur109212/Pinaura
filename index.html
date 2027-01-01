@@ -94,11 +94,17 @@
   </style>
 </head>
 <body>
-  <div class="admin-banner" id="admin-banner">
-    <span>🛡️ <strong>Mode Administrateur Actif</strong> — Contrôle total sur les publications.</span>
-    <button class="btn btn-danger" onclick="exitAdmin()">Quitter Admin</button>
+  <div class="admin-banner" id="admin-banner" style="flex-wrap:wrap; gap:8px;">
+  <span>🛡️ <strong>Admin :</strong></span>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <button class="btn btn-light" onclick="adminTabStats()">📊 Statistiques</button>
+    <button class="btn btn-light" onclick="adminTabUsers()">👥 Utilisateurs</button>
+    <button class="btn btn-light" onclick="adminTabFriends()">🎨 Publications Amis</button>
+    <button class="btn btn-light" onclick="adminSendGlobalMsg()">📢 Message Global</button>
+    <button class="btn btn-danger" onclick="exitAdmin()">Quitter</button>
   </div>
-
+</div>
+  
   <header>
     <div class="logo" onclick="loadHome()">
       <svg width="34" height="34" viewBox="0 0 64 64"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3366"/><stop offset="100%" stop-color="#7928ca"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g2)"/><path d="M32 12 C34 25 39 30 52 32 C39 34 34 39 32 52 C30 39 25 34 12 32 C25 30 30 25 32 12 Z" fill="#fff"/><circle cx="47" cy="17" r="3.5" fill="#ffd166"/></svg>
