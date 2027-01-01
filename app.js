@@ -152,23 +152,32 @@ async function quickSave(e, url, title, tag) {
   setTimeout(() => e.target.textContent = "❤️ Enregistrer", 1500);
 }
 
+function getPinKey(pin) {
+  return (pin.url || '') + '::' + (pin.title || '');
+}
+
 async function openModal(url, title, tag) {
   currentPin = { url, title, tag };
   addToLocalList('pinaura_history', currentPin);
   document.getElementById('modal-img').src = url;
   document.getElementById('modal-title').textContent = title;
+  
+  document.getElementById('btn-like').innerHTML = '🤍 <span id="like-count">0</span>';
+  document.getElementById('comment-count').textContent = '0';
+  document.getElementById('comments-list').innerHTML = '<p style="font-size:12px; color:var(--text-muted);">Chargement...</p>';
+  
   document.getElementById('modal').classList.add('open');
-  await loadSocialData(url);
+  await loadSocialData(getPinKey(currentPin));
 }
 
-async function loadSocialData(url) {
-  const likesRes = await sb.from('public_likes').select('*').eq('pin_url', url);
+async function loadSocialData(pinKey) {
+  const likesRes = await sb.from('public_likes').select('*').eq('pin_url', pinKey);
   const likes = likesRes.data || [];
   const isLiked = currentUser && likes.some(l => l.user_id === currentUser.id);
   const likeBtn = document.getElementById('btn-like');
   likeBtn.innerHTML = (isLiked ? '❤️ ' : '🤍 ') + '<span id="like-count">' + likes.length + '</span>';
 
-  const comRes = await sb.from('public_comments').select('*').eq('pin_url', url).order('created_at', { ascending: true });
+  const comRes = await sb.from('public_comments').select('*').eq('pin_url', pinKey).order('created_at', { ascending: true });
   const comments = comRes.data || [];
   document.getElementById('comment-count').textContent = comments.length;
   const list = document.getElementById('comments-list');
@@ -192,14 +201,14 @@ async function loadSocialData(url) {
 
 async function toggleLike() {
   if (!currentUser) { document.getElementById('modal').classList.remove('open'); return openAuth(); }
-  const url = currentPin.url;
-  const check = await sb.from('public_likes').select('id').eq('pin_url', url).eq('user_id', currentUser.id);
+  const pinKey = getPinKey(currentPin);
+  const check = await sb.from('public_likes').select('id').eq('pin_url', pinKey).eq('user_id', currentUser.id);
   if (check.data && check.data.length) {
-    await sb.from('public_likes').delete().eq('pin_url', url).eq('user_id', currentUser.id);
+    await sb.from('public_likes').delete().eq('pin_url', pinKey).eq('user_id', currentUser.id);
   } else {
-    await sb.from('public_likes').insert({ pin_url: url, user_id: currentUser.id });
+    await sb.from('public_likes').insert({ pin_url: pinKey, user_id: currentUser.id });
   }
-  await loadSocialData(url);
+  await loadSocialData(pinKey);
 }
 
 async function postComment() {
@@ -207,20 +216,21 @@ async function postComment() {
   const input = document.getElementById('comment-input');
   const content = input.value.trim();
   if (!content) return;
+  const pinKey = getPinKey(currentPin);
   const authorName = currentUser.email.split('@')[0];
   input.value = '';
   await sb.from('public_comments').insert({
-    pin_url: currentPin.url,
+    pin_url: pinKey,
     user_id: currentUser.id,
     author_name: authorName,
     content: content
   });
-  await loadSocialData(currentPin.url);
+  await loadSocialData(pinKey);
 }
 
 async function deleteComment(id) {
   await sb.from('public_comments').delete().eq('id', id);
-  await loadSocialData(currentPin.url);
+  await loadSocialData(getPinKey(currentPin));
 }
 
 async function openCreator() {
