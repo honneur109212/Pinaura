@@ -150,15 +150,26 @@
     <button onclick="showFavorites()"><span class="ico">❤️</span><span>Tableaux</span></button>
   </nav>
 
-  <div class="modal" id="modal" onclick="this.classList.remove('open')">
-    <div class="modal-box" onclick="event.stopPropagation()">
-      <img id="modal-img" src="">
+    <div class="modal" id="modal" onclick="this.classList.remove('open')">
+    <div class="modal-box" onclick="event.stopPropagation()" style="overflow-y:auto;">
+      <img id="modal-img" src="" style="max-height:55vh;">
       <div class="modal-bar">
         <strong id="modal-title"></strong>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button id="btn-like" class="btn btn-light" onclick="toggleLike()">🤍 <span id="like-count">0</span></button>
           <select id="board-select"></select>
-          <button class="btn btn-primary" onclick="saveCurrentPin()">❤️ Enregistrer</button>
+          <button class="btn btn-primary" onclick="saveCurrentPin()">📌 Enregistrer</button>
           <button id="modal-dl" class="btn btn-light" onclick="downloadDirect()">Télécharger</button>
+        </div>
+      </div>
+
+      <!-- SECTION COMMENTAIRES -->
+      <div style="padding:16px 20px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:12px;">
+        <h4 style="font-size:14px;">💬 Commentaires (<span id="comment-count">0</span>)</h4>
+        <div id="comments-list" style="display:flex; flex-direction:column; gap:8px; max-height:180px; overflow-y:auto;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="comment-input" placeholder="Ajouter un commentaire..." style="flex:1; padding:10px 14px; border-radius:99px; border:1px solid var(--border); background:var(--input-bg); color:var(--text); outline:none;">
+          <button class="btn btn-primary" onclick="postComment()">Envoyer</button>
         </div>
       </div>
     </div>
