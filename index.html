@@ -110,7 +110,11 @@
       <input type="text" id="search" placeholder="Explorer des idées, dessins, designs...">
     </div>
 
-    <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Changer de thème">🌙</button>
+    <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Changer de thème">🌙</
+     button><button class="icon-btn" id="notif-btn" onclick="openNotifications()" title="Notifications" style="display:none; position:relative;">
+      🔔<span id="notif-badge" style="display:none; position:absolute; top:-2px; right:-2px; background:#ff3366; color:#fff; font-size:10px; font-weight:800; padding:2px 5px; border-radius:99px;">0</span>
+     </button>
+
     <button class="btn btn-light desktop-only" id="btn-create" onclick="openCreator()" style="display:none;">🎨 Publier</button>
     <button class="btn btn-light desktop-only" id="btn-favs" onclick="showFavorites()" style="display:none;">❤️ Tableaux</button>
     <button class="btn btn-primary" id="btn-auth" onclick="openAuth()">Connexion</button>
