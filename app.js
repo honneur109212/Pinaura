@@ -207,35 +207,88 @@ async function uploadDrawing() {
   } catch (err) { status.textContent = "Erreur : " + err.message; }
   btn.disabled = false;
 }
+// --- VARIABLES DÉFILEMENT INFINI ---
+let feedMode = 'home'; // 'home' ou 'search'
+let currentQuery = '';
+let currentPage = 1;
+let isLoadingMore = false;
+let hasMore = true;
+let renderedUrls = new Set();
 
-async function loadHome() {
-  document.getElementById('boards-bar').style.display = 'none';
-  showSkeletons(12);
+function toggleLoader(show) {
+  const el = document.getElementById('scroll-loader');
+  if (el) el.style.display = show ? 'block' : 'none';
+}
+
+async function loadHome(append = false) {
+  if (!append) {
+    feedMode = 'home';
+    currentPage = 1;
+    hasMore = true;
+    renderedUrls.clear();
+    document.getElementById('boards-bar').style.display = 'none';
+    showSkeletons(12);
+  }
+  isLoadingMore = true;
+  if (append) toggleLoader(true);
+
+  const limit = 24;
+  const from = (currentPage - 1) * limit;
+  const to = from + limit - 1;
+
   try {
-    const res = await sb.from('public_pins').select('*').order('created_at', { ascending: false }).limit(250);
-    if (res.data && res.data.length) { render(res.data.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url }))); return; }
+    const res = await sb.from('public_pins').select('*').order('created_at', { ascending: false }).range(from, to);
+    if (res.data && res.data.length) {
+      render(res.data.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url })), append);
+      if (res.data.length < limit) hasMore = false;
+      currentPage++;
+      isLoadingMore = false;
+      toggleLoader(false);
+      return;
+    }
   } catch (e) {}
-  const fallback = await fetch('pins.json?t=' + Date.now());
-  render(await fallback.json());
+
+  if (!append) {
+    const fallback = await fetch('pins.json?t=' + Date.now());
+    render(await fallback.json(), false);
+  }
+  hasMore = false;
+  isLoadingMore = false;
+  toggleLoader(false);
 }
 
 async function filterCreator() {
+  feedMode = 'none';
   document.getElementById('boards-bar').style.display = 'none';
-  const res = await sb.from('public_pins').select('*').eq('source', 'createur').order('created_at', { ascending: false });
-  render((res.data || []).map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url })));
-}
-
-async function searchLive(query) {
-  document.getElementById('boards-bar').style.display = 'none';
-  if (!query.trim()) return loadHome();
-  document.getElementById('search').value = query;
   showSkeletons(12);
+  const res = await sb.from('public_pins').select('*').eq('source', 'createur').order('created_at', { ascending: false });
+  render((res.data || []).map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url })), false);
+}
+async function searchLive(query, append = false) {
+  document.getElementById('boards-bar').style.display = 'none';
+  if (!query.trim()) return loadHome(false);
+
+  if (!append) {
+    feedMode = 'search';
+    currentQuery = query;
+    currentPage = 1;
+    hasMore = true;
+    renderedUrls.clear();
+    document.getElementById('search').value = query;
+    showSkeletons(12);
+  }
+  isLoadingMore = true;
+  if (append) toggleLoader(true);
+
   const pApi = "https://" + "pixa" + "bay" + ".com/api/?key=";
   const wApi = "https://" + "commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+";
+  const offset = (currentPage - 1) * 12;
+
   const settled = await Promise.allSettled([
-    fetch(pApi + PIXABAY_KEY + '&q=' + encodeURIComponent(query) + '&image_type=all&lang=fr&per_page=25').then(r => r.json()),
-    fetch(wApi + encodeURIComponent(query) + '&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=600&format=json&origin=*').then(r => r.json())
+    fetch(pApi + PIXABAY_KEY + '&q=' + encodeURIComponent(query) + '&image_type=all&lang=fr&per_page=24&page=' + currentPage).then(r => r.json()),
+    fetch(wApi + encodeURIComponent(query) + '&gsrnamespace=6&gsrlimit=12&gsroffset=' + offset + '&prop=imageinfo&iiprop=url&iiurlwidth=600&format=json&origin=*').then(r => r.json())
   ]);
+
   let results = [];
   if (settled[0].status === 'fulfilled' && settled[0].value.hits) {
     settled[0].value.hits.forEach(p => results.push({ title: (p.tags?.split(',')[0] || query).trim(), tag: query, url: p.webformatURL }));
@@ -243,7 +296,12 @@ async function searchLive(query) {
   if (settled[1].status === 'fulfilled' && settled[1].value.query?.pages) {
     Object.values(settled[1].value.pages).forEach(v => { if (v.imageinfo?.[0]?.thumburl) results.push({ title: v.title.replace("File:", "").split(".")[0].slice(0, 35), tag: "wikimedia", url: v.imageinfo[0].thumburl }); });
   }
-  render(results);
+
+  if (!results.length) hasMore = false;
+  render(results, append);
+  currentPage++;
+  isLoadingMore = false;
+  toggleLoader(false);
 }
 
 async function checkAdminTrigger(val) {
@@ -253,14 +311,14 @@ async function checkAdminTrigger(val) {
     if (!code) return true;
     if (code.trim() === "honneurdorlose109212109210") {
       isAdmin = true; sessionStorage.setItem('pinaura_admin', 'true');
-      document.getElementById('admin-banner').style.display = 'flex'; loadHome();
+      document.getElementById('admin-banner').style.display = 'flex'; loadHome(false);
     } else alert("Code incorrect.");
     return true;
   }
   return false;
 }
 
-function exitAdmin() { isAdmin = false; sessionStorage.removeItem('pinaura_admin'); document.getElementById('admin-banner').style.display = 'none'; loadHome(); }
+function exitAdmin() { isAdmin = false; sessionStorage.removeItem('pinaura_admin'); document.getElementById('admin-banner').style.display = 'none'; loadHome(false); }
 async function adminDelete(e, id) { e.stopPropagation(); if (!confirm("Supprimer cette image ?")) return; await sb.from('public_pins').delete().eq('id', id); e.target.closest('.pin').remove(); }
 
 function openModal(url, title, tag) {
@@ -280,17 +338,34 @@ async function downloadDirect() {
   btn.textContent = "Télécharger";
 }
 
-function render(pins) {
-  const grid = document.getElementById('grid'), seen = new Set();
-  const unique = (pins || []).filter(p => p.url && !seen.has(p.url) && seen.add(p.url));
-  if (!unique.length) { grid.innerHTML = '<p style="padding:20px">Aucune image ici pour le moment.</p>'; return; }
-  grid.innerHTML = unique.map(p => {
+function render(pins, append = false) {
+  const grid = document.getElementById('grid');
+  if (!append) renderedUrls.clear();
+  const unique = (pins || []).filter(p => p.url && !renderedUrls.has(p.url) && renderedUrls.add(p.url));
+
+  if (!unique.length && !append) {
+    grid.innerHTML = '<p style="padding:20px">Aucune image ici pour le moment.</p>';
+    return;
+  }
+  const html = unique.map(p => {
     const t = (p.title || 'Inspiration').replace(/'/g, "\\'"), g = (p.tag || 'pinaura').replace(/'/g, "\\'");
     const del = ((isAdmin || p.isMine) && p.id) ? '<button class="pin-del" onclick="adminDelete(event,\'' + p.id + '\')">🗑️ Supprimer</button>' : '';
     return '<div class="pin" onclick="openModal(\'' + p.url + '\',\'' + t + '\',\'' + g + '\')">' + del + '<button class="pin-save" onclick="quickSave(event,\'' + p.url + '\',\'' + t + '\',\'' + g + '\')">❤️ Enregistrer</button><div class="pin-img-wrap"><img src="' + p.url + '" alt="' + t + '" loading="lazy" onerror="this.closest(\'.pin\').remove()"><div class="pin-overlay"></div></div><div class="pin-info"><span class="pin-title">' + p.title + '</span><span class="pin-tag">#' + p.tag + '</span></div></div>';
   }).join('');
+
+  if (append) grid.insertAdjacentHTML('beforeend', html);
+  else grid.innerHTML = html;
 }
 
-document.getElementById('search').addEventListener('keydown', async e => { if (e.key === 'Enter') { if (await checkAdminTrigger(e.target.value)) return; searchLive(e.target.value); } });
-loadHome();
+// --- DÉTECTEUR DE DÉFILEMENT EN BAS DE PAGE ---
+window.addEventListener('scroll', () => {
+  if (isLoadingMore || !hasMore) return;
+  if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 600) {
+    if (feedMode === 'home') loadHome(true);
+    else if (feedMode === 'search') searchLive(currentQuery, true);
+  }
+});
+
+document.getElementById('search').addEventListener('keydown', async e => { if (e.key === 'Enter') { if (await checkAdminTrigger(e.target.value)) return; searchLive(e.target.value, false); } });
+loadHome(false);
 
