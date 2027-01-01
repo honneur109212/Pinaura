@@ -207,17 +207,27 @@ async function uploadDrawing() {
   } catch (err) { status.textContent = "Erreur : " + err.message; }
   btn.disabled = false;
 }
-// --- VARIABLES DÉFILEMENT INFINI ---
-let feedMode = 'home'; // 'home' ou 'search'
+// --- VARIABLES DÉFILEMENT INFINI & CACHE ---
+let feedMode = 'home';
 let currentQuery = '';
 let currentPage = 1;
 let isLoadingMore = false;
 let hasMore = true;
 let renderedUrls = new Set();
+const FALLBACK_TOPICS = new Array('art illustration', 'design architecture', 'nature paysage', 'dessin manga', 'photographie', 'voiture moderne');
 
 function toggleLoader(show) {
   const el = document.getElementById('scroll-loader');
   if (el) el.style.display = show ? 'block' : 'none';
+}
+
+async function fetchInfiniteDiscovery(page) {
+  const topic = FALLBACK_TOPICS[page % FALLBACK_TOPICS.length];
+  const pApi = "https://" + "pixa" + "bay" + ".com/api/?key=";
+  try {
+    const data = await fetch(pApi + PIXABAY_KEY + '&q=' + encodeURIComponent(topic) + '&image_type=all&lang=fr&per_page=30&page=' + Math.ceil(page / 2)).then(r => r.json());
+    return (data.hits || []).map(p => ({ title: (p.tags?.split(',')[0] || topic).trim(), tag: topic.split(' ')[0], url: p.webformatURL }));
+  } catch (e) { return []; }
 }
 
 async function loadHome(append = false) {
@@ -227,32 +237,50 @@ async function loadHome(append = false) {
     hasMore = true;
     renderedUrls.clear();
     document.getElementById('boards-bar').style.display = 'none';
-    showSkeletons(12);
+
+    const cached = JSON.parse(localStorage.getItem('pinaura_home_cache') || "[]");
+    if (cached.length) {
+      render(cached, false);
+    } else {
+      showSkeletons(15);
+    }
   }
+
+  if (isLoadingMore) return;
   isLoadingMore = true;
   if (append) toggleLoader(true);
 
-  const limit = 24;
+  const limit = 30;
   const from = (currentPage - 1) * limit;
   const to = from + limit - 1;
+  let newPins = [];
 
   try {
     const res = await sb.from('public_pins').select('*').order('created_at', { ascending: false }).range(from, to);
     if (res.data && res.data.length) {
-      render(res.data.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url })), append);
-      if (res.data.length < limit) hasMore = false;
-      currentPage++;
-      isLoadingMore = false;
-      toggleLoader(false);
-      return;
+      newPins = res.data.map(p => ({ id: p.id, title: p.title, tag: p.tag, url: p.image_url }));
+      if (!append) localStorage.setItem('pinaura_home_cache', JSON.stringify(newPins));
     }
   } catch (e) {}
 
-  if (!append) {
-    const fallback = await fetch('pins.json?t=' + Date.now());
-    render(await fallback.json(), false);
+  if (!newPins.length && !append) {
+    try {
+      const fallback = await fetch('pins.json?t=' + Date.now());
+      newPins = await fallback.json();
+    } catch (e) {}
   }
-  hasMore = false;
+
+  if (!newPins.length) {
+    newPins = await fetchInfiniteDiscovery(currentPage);
+  }
+
+  if (newPins.length) {
+    render(newPins, append || renderedUrls.size > 0);
+    currentPage++;
+  } else {
+    hasMore = false;
+  }
+
   isLoadingMore = false;
   toggleLoader(false);
 }
