@@ -256,6 +256,17 @@
   </div>
 </div>
 
+ <div class="modal" id="themes-modal" onclick="this.classList.remove('open')">
+  <div class="card" onclick="event.stopPropagation()" style="max-width:600px; width:100%;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>🌈 Explorer les 500 Thèmes</h3>
+      <button class="btn btn-light" onclick="document.getElementById('themes-modal').classList.remove('open')">Fermer</button>
+    </div>
+    <input type="text" id="theme-filter-input" placeholder="Filtrer parmi 500 thèmes..." oninput="filterThemesList(this.value)">
+    <div id="themes-grid-list" style="display:flex; flex-wrap:wrap; gap:8px; max-height:55vh; overflow-y:auto; padding-top:6px;"></div>
+  </div>
+</div>
+
   <script src="app.js"></script>
 </body>
 </html>
