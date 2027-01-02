@@ -48,7 +48,6 @@ function toggleMenu(e) {
   const menu = document.getElementById('account-menu');
   if (menu) menu.classList.toggle('open');
 }
-// --- AUTHENTIFICATION & PROFILS ---
 sb.auth.onAuthStateChange(async (_event, session) => {
   currentUser = session ? session.user : null;
   document.getElementById('btn-auth').style.display = currentUser ? "none" : "inline-block";
@@ -126,7 +125,6 @@ async function updatePassword() {
   alert("Mot de passe modifié !");
 }
 
-// --- SYSTÈME DE NOTIFICATIONS (CLOCHE) ---
 async function sendNotification(recipientId, type, pinTitle, customMsg = null) {
   if (!currentUser) return;
   if (recipientId && recipientId === currentUser.id) return;
@@ -168,9 +166,7 @@ async function openNotifications() {
   const labels = { like: 'a aimé votre création', comment: 'a commenté votre création', save: 'a enregistré votre création', download: 'a téléchargé votre création', admin: 'Message Administrateur' };
   list.innerHTML = notifs.map(n => {
     const text = n.type === 'admin' ? n.message : '<strong>' + (n.actor_email || 'Un membre') + '</strong> ' + (labels[n.type] || '') + ' <em>"' + n.pin_title + '"</em>';
-    return '<div style="background:var(--input-bg); padding:10px 14px; border-radius:14px; font-size:13px; display:flex; gap:10px; align-items:center;">' +
-             '<span style="font-size:18px;">' + (icons[n.type] || '🔔') + '</span><div>' + text + '</div>' +
-           '</div>';
+    return '<div style="background:var(--input-bg); padding:10px 14px; border-radius:14px; font-size:13px; display:flex; gap:10px; align-items:center;"><span style="font-size:18px;">' + (icons[n.type] || '🔔') + '</span><div>' + text + '</div></div>';
   }).join('');
 }
 
@@ -180,8 +176,6 @@ async function markAllNotifsRead() {
   const badge = document.getElementById('notif-badge');
   if (badge) badge.style.display = 'none';
 }
-
-// --- HISTORIQUE, TABLEAUX & ESPACE CRÉATEUR ---
 function addToLocalList(key, pin) {
   let list = JSON.parse(localStorage.getItem(key) || "[]");
   localStorage.setItem(key, JSON.stringify([pin, ...list.filter(i => i.url !== pin.url)].slice(0, 100)));
@@ -270,7 +264,7 @@ async function openCreator() {
     render(inspPins, true);
   }
 }
-// --- PUBLICATION SÉCURISÉE ---
+
 function checkImageSafetyLocal(file, title) {
   if (/(sexe|porn|xxx|nude|nu|hentai|nsfw|erotique)/i.test(title + file.name)) return false;
   return new Promise(resolve => {
@@ -310,8 +304,6 @@ async function uploadDrawing() {
   } catch (err) { status.textContent = "Erreur : " + err.message; }
   btn.disabled = false;
 }
-
-// --- EXPLORATEUR DES 500 THÈMES ---
 const BASE_TOPICS = new Array(
   "Art", "Dessin", "Manga", "Anime", "Architecture", "Design", "Nature", "Voiture", "Mode", "Cuisine",
   "Tatouage", "Peinture", "Aquarelle", "Croquis", "Portrait", "Paysage", "Espace", "Galaxie", "Animaux", "Chat",
@@ -350,7 +342,7 @@ function selectTheme(theme) {
   document.getElementById('themes-modal').classList.remove('open');
   searchLive(theme, false);
 }
-// --- DÉFILEMENT INFINI ILLIMITÉ (SANS LIMITE DE 300) ---
+
 let feedMode = 'home';
 let currentQuery = '';
 let currentPage = 1;
@@ -459,7 +451,6 @@ async function searchLive(query, append = false) {
   toggleLoader(false);
 }
 
-// --- LIKES & COMMENTAIRES (100% ISOLÉS PAR IMAGE) ---
 function getPinKey(pin) {
   return pin.id ? 'id:' + pin.id : 'url:' + pin.url;
 }
@@ -477,6 +468,7 @@ async function openPinByIndex(idx) {
   document.getElementById('modal').classList.add('open');
   await loadSocialData(getPinKey(currentPin));
 }
+
 async function loadSocialData(pinKey) {
   const likesRes = await sb.from('public_likes').select('*').eq('pin_url', pinKey);
   const likes = likesRes.data || [];
@@ -519,7 +511,15 @@ async function postComment() {
   if (!content) return;
   const pinKey = getPinKey(currentPin);
   input.value = '';
-  await sb.from('public_comments').insert({ pin_url: pinKey, user_id: currentUser.id, author_name: currentUser.email.split('@')[0], content: content });
+async function postComment() {
+  if (!currentUser) { document.getElementById('modal').classList.remove('open'); return openAuth(); }
+  const input = document.getElementById('comment-input');
+  const content = input.value.trim();
+  if (!content) return;
+  const pinKey = getPinKey(currentPin);
+  input.value = '';
+  const authorName = currentUser.email.split('@').shift();
+  await sb.from('public_comments').insert({ pin_url: pinKey, user_id: currentUser.id, author_name: authorName, content: content });
   if (currentPin.author_id) await sendNotification(currentPin.author_id, 'comment', currentPin.title);
   await loadSocialData(pinKey);
 }
@@ -528,8 +528,6 @@ async function deleteComment(id) {
   await sb.from('public_comments').delete().eq('id', id);
   await loadSocialData(getPinKey(currentPin));
 }
-
-// --- PANNEAU ADMINISTRATEUR COMPLET ---
 async function checkAdminTrigger(val) {
   if (val.trim().toLowerCase() === "admin/honneurdorlose") {
     document.getElementById('search').value = "";
@@ -553,7 +551,7 @@ async function adminTabStats() {
   document.getElementById('admin-modal-title').textContent = "📊 Statistiques du site";
   modal.classList.add('open');
   body.innerHTML = "<p>Calcul en cours...</p>";
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toISOString().split('T').shift();
   const [totalRes, todayRes, usersRes] = await Promise.all([
     sb.from('public_pins').select('*', { count: 'exact', head: true }),
     sb.from('public_pins').select('*', { count: 'exact', head: true }).gte('created_at', today),
@@ -573,7 +571,7 @@ async function adminTabUsers() {
   modal.classList.add('open');
   body.innerHTML = "<p>Chargement des comptes...</p>";
   const res = await sb.from('user_profiles').select('*').order('created_at', { ascending: false });
-  const users = res.data || [];
+  const users = res.data || new Array();
   if (!users.length) { body.innerHTML = "<p>Aucun utilisateur enregistré.</p>"; return; }
   body.innerHTML = users.map(u =>
     '<div style="background:var(--input-bg); padding:12px; border-radius:14px; display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
@@ -594,7 +592,7 @@ async function adminTabFriends() {
   modal.classList.add('open');
   body.innerHTML = "<p>Chargement des créations...</p>";
   const res = await sb.from('public_pins').select('*').eq('source', 'createur').order('created_at', { ascending: false });
-  const pins = res.data || [];
+  const pins = res.data || new Array();
   if (!pins.length) { body.innerHTML = "<p>Aucune publication de membre.</p>"; return; }
   body.innerHTML = pins.map(p =>
     '<div style="background:var(--input-bg); padding:10px; border-radius:14px; display:flex; align-items:center; gap:12px;">' +
@@ -617,31 +615,6 @@ async function adminSendGlobalMsg() {
   await sb.from('notifications').insert({ recipient_id: null, actor_email: 'Administrateur', type: 'admin', message: msg.trim() });
   alert("Message envoyé dans la cloche de tous les utilisateurs !");
 }
-
-async function downloadDirect() {
-  const btn = document.getElementById('modal-dl'); btn.textContent = "Téléchargement..."; addToLocalList('pinaura_downloads', currentPin);
-  if (currentPin.author_id) await sendNotification(currentPin.author_id, 'download', currentPin.title);
-  try {
-    const blob = await (await fetch(currentPin.url)).blob();
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = currentPin.title.toLowerCase().replace(/[^a-z0-9]/g, '-') + '.jpg';
-    document.body.appendChild(a); a.click(); a.remove();
-  } catch (e) { window.open(currentPin.url, '_blank'); }
-  btn.textContent = "Télécharger";
-}
-
-function render(pins, append = false) {
-  const grid = document.getElementById('grid');
-  if (!append) { renderedUrls.clear(); pinsRegistry = []; }
-  const unique = (pins || []).filter(p => p.url && !renderedUrls.has(p.url) && renderedUrls.add(p.url));
-
-  if (!unique.length && !append) {
-    grid.innerHTML = '<p style="padding:20px">Aucune image ici pour le moment.</p>';
-    return;
-  }
-  const html = unique.map(p => {
-    const idx = pinsRegistry.push(p) - 1;
-    const del = ((isAdmin || p.isMine) && p.id) ? '<button class="pin-del" onclick="adminDelete(event,\'' + p.id + '\')">🗑️ Supprimer</button>' : '';
 async function downloadDirect() {
   const btn = document.getElementById('modal-dl');
   btn.textContent = "Téléchargement...";
@@ -655,16 +628,14 @@ async function downloadDirect() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-  } catch (e) {
-    window.open(currentPin.url, '_blank');
-  }
+  } catch (e) { window.open(currentPin.url, '_blank'); }
   btn.textContent = "Télécharger";
 }
 
 function render(pins, append = false) {
   const grid = document.getElementById('grid');
-  if (!append) { renderedUrls.clear(); pinsRegistry = []; }
-  const unique = (pins || []).filter(p => p.url && !renderedUrls.has(p.url) && renderedUrls.add(p.url));
+  if (!append) { renderedUrls.clear(); pinsRegistry = new Array(); }
+  const unique = (pins || new Array()).filter(p => p.url && !renderedUrls.has(p.url) && renderedUrls.add(p.url));
 
   if (!unique.length && !append) {
     grid.innerHTML = '<p style="padding:20px">Aucune image ici pour le moment.</p>';
@@ -677,20 +648,15 @@ function render(pins, append = false) {
     return '<div class="pin" onclick="openPinByIndex(' + idx + ')">' +
              del +
              '<button class="pin-save" onclick="quickSave(event,' + idx + ')">❤️ Enregistrer</button>' +
-             '<div class="pin-img-wrap">' +
-               '<img src="' + p.url + '" alt="" loading="lazy" onerror="this.closest(\'.pin\').remove()">' +
-               '<div class="pin-overlay"></div>' +
-             '</div>' +
-             '<div class="pin-info">' +
-               '<span class="pin-title">' + (p.title || 'Inspiration') + '</span>' +
-               '<span class="pin-tag">#' + (p.tag || 'pinaura') + '</span>' +
-             '</div>' +
+             '<div class="pin-img-wrap"><img src="' + p.url + '" alt="" loading="lazy" onerror="this.closest(\'.pin\').remove()"><div class="pin-overlay"></div></div>' +
+             '<div class="pin-info"><span class="pin-title">' + (p.title || 'Inspiration') + '</span><span class="pin-tag">#' + (p.tag || 'pinaura') + '</span></div>' +
            '</div>';
   }).join('');
 
   if (append) grid.insertAdjacentHTML('beforeend', html);
   else grid.innerHTML = html;
 }
+
 window.addEventListener('scroll', () => {
   if (isLoadingMore || !hasMore) return;
   if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 600) {
